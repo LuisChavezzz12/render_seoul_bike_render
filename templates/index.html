@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Predicción de bicicletas rentadas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <main class="page">
+
+        <section class="hero">
+            <div class="hero-text">
+                <h1>Predicción de bicicletas rentadas</h1>
+                <p>
+                    Modelo de regresión para estimar la demanda de bicicletas por hora
+                    en el sistema público de bicicletas de Seúl.
+                </p>
+            </div>
+
+            <div class="resultado-panel">
+                {% if resultado is not none %}
+                    <span class="etiqueta">Predicción estimada</span>
+                    <h2>{{ resultado }}</h2>
+                    <p>bicicletas rentadas por hora</p>
+                    <small class="nota-resultado">
+                        La predicción es una estimación generada por el modelo y puede variar
+                        según las condiciones ingresadas.
+                    </small>
+                {% else %}
+                    <span class="etiqueta">Resultado</span>
+                    <h2>---</h2>
+                    <p>Completa el formulario para generar una predicción.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="info-grid">
+            <div>
+                <h3>Modelo utilizado</h3>
+                <p>MLPRegressor con PCA.</p>
+            </div>
+
+            <div>
+                <h3>Variables consideradas</h3>
+                <p>Clima, hora, lluvia, nieve, estación, día festivo y funcionamiento del sistema.</p>
+            </div>
+
+            <div>
+                <h3>Salida del modelo</h3>
+                <p>Cantidad estimada de bicicletas rentadas por hora.</p>
+            </div>
+        </section>
+
+        {% if error %}
+            <div class="error">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <section class="card">
+            <h2>Datos de entrada</h2>
+
+            <form action="/predecir" method="POST" class="form-grid">
+
+                <div class="campo">
+                    <label for="hour">Hora del día</label>
+                    <input 
+                        type="number" 
+                        id="hour" 
+                        name="hour" 
+                        min="0" 
+                        max="23" 
+                        value="{{ valores.hour }}" 
+                        placeholder="Ej. 14"
+                        required
+                    >
+                    <small>Valor entre 0 y 23</small>
+                </div>
+
+                <div class="campo">
+                    <label for="temperature">Temperatura (°C)</label>
+                    <input 
+                        type="number" 
+                        id="temperature" 
+                        name="temperature" 
+                        step="0.1" 
+                        value="{{ valores.temperature }}" 
+                        placeholder="Ej. 25.0"
+                        required
+                    >
+                </div>
+
+                <div class="campo">
+                    <label for="humidity">Humedad (%)</label>
+                    <input 
+                        type="number" 
+                        id="humidity" 
+                        name="humidity" 
+                        min="0" 
+                        max="100" 
+                        step="0.1" 
+                        value="{{ valores.humidity }}" 
+                        placeholder="Ej. 45"
+                        required
+                    >
+                </div>
+
+                <div class="campo">
+                    <label for="wind_speed">Velocidad del viento (m/s)</label>
+                    <input 
+                        type="number" 
+                        id="wind_speed" 
+                        name="wind_speed" 
+                        min="0" 
+                        step="0.1" 
+                        value="{{ valores.wind_speed }}" 
+                        placeholder="Ej. 2.5"
+                        required
+                    >
+                </div>
+
+                <div class="campo">
+                    <label for="visibility">Visibilidad (10m)</label>
+                    <input 
+                        type="number" 
+                        id="visibility" 
+                        name="visibility" 
+                        min="0" 
+                        step="0.1" 
+                        value="{{ valores.visibility }}" 
+                        placeholder="Ej. 1800"
+                        required
+                    >
+                </div>
+
+                <div class="campo">
+                    <label for="dew_point">Punto de rocío (°C)</label>
+                    <input 
+                        type="number" 
+                        id="dew_point" 
+                        name="dew_point" 
+                        step="0.1" 
+                        value="{{ valores.dew_point }}" 
+                        placeholder="Ej. 12.0"
+                        required
+                    >
+                </div>
+
+                <div class="campo">
+                    <label for="solar_radiation">Radiación solar (MJ/m²)</label>
+                    <input 
+                        type="number" 
+                        id="solar_radiation" 
+                        name="solar_radiation" 
+                        min="0" 
+                        step="0.01" 
+                        value="{{ valores.solar_radiation }}" 
+                        placeholder="Ej. 1.5"
+                        required
+                    >
+                </div>
+
+                <div class="campo">
+                    <label for="rainfall">Lluvia (mm)</label>
+                    <input 
+                        type="number" 
+                        id="rainfall" 
+                        name="rainfall" 
+                        min="0" 
+                        step="0.1" 
+                        value="{{ valores.rainfall }}" 
+                        placeholder="Ej. 0"
+                        required
+                    >
+                </div>
+
+                <div class="campo">
+                    <label for="snowfall">Nieve (cm)</label>
+                    <input 
+                        type="number" 
+                        id="snowfall" 
+                        name="snowfall" 
+                        min="0" 
+                        step="0.1" 
+                        value="{{ valores.snowfall }}" 
+                        placeholder="Ej. 0"
+                        required
+                    >
+                </div>
+
+                <div class="campo">
+                    <label for="seasons">Estación del año</label>
+                    <select id="seasons" name="seasons" required>
+                        <option value="Spring" {% if valores.seasons == "Spring" %}selected{% endif %}>Spring</option>
+                        <option value="Summer" {% if valores.seasons == "Summer" %}selected{% endif %}>Summer</option>
+                        <option value="Autumn" {% if valores.seasons == "Autumn" %}selected{% endif %}>Autumn</option>
+                        <option value="Winter" {% if valores.seasons == "Winter" %}selected{% endif %}>Winter</option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="holiday">Día festivo</label>
+                    <select id="holiday" name="holiday" required>
+                        <option value="No Holiday" {% if valores.holiday == "No Holiday" %}selected{% endif %}>No Holiday</option>
+                        <option value="Holiday" {% if valores.holiday == "Holiday" %}selected{% endif %}>Holiday</option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="functioning_day">Funcionamiento del sistema</label>
+                    <select id="functioning_day" name="functioning_day" required>
+                        <option value="Yes" {% if valores.functioning_day == "Yes" %}selected{% endif %}>Yes</option>
+                        <option value="No" {% if valores.functioning_day == "No" %}selected{% endif %}>No</option>
+                    </select>
+                </div>
+
+                <div class="acciones">
+                    <button type="submit">Realizar predicción</button>
+                    <a href="/" class="limpiar">Limpiar formulario</a>
+                </div>
+            </form>
+        </section>
+
+    </main>
+</body>
+</html>
